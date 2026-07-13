@@ -1,0 +1,13 @@
+services:
+    - type: web
+    name: attendance-app
+    env: node
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+            - key: SESSION_SECRET
+        generateValue: true
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 1

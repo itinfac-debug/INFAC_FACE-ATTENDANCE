@@ -1,0 +1,73 @@
+<!DOCTYPE html><html><head><title>Scan Attendance</title><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{font-family:Arial;background:#0f172a;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}
+.card{background:#1e293b;padding:24px;border-radius:16px;width:100%;max-width:420px;text-align:center}
+h2{margin:0 0 12px}
+input{width:100%;padding:14px;font-size:22px;text-align:center;border:2px solid #334155;background:#0f172a;color:#fff;border-radius:10px;box-sizing:border-box;letter-spacing:2px;text-transform:uppercase}
+input:focus{outline:none;border-color:#22d3ee}
+#msg{margin-top:12px;font-weight:700;font-size:16px;min-height:24px}
+video,canvas{width:100%;border-radius:12px;margin-top:12px;background:#000;display:none}
+.hint{color:#94a3b8;font-size:12px;margin-top:8px}
+</style></head><body>
+<div class="card">
+  <h2>Mark Attendance</h2>
+  <input id="emp" placeholder="SCAN or TYPE EMP ID + ENTER" autocomplete="off">
+  <div id="msg"></div>
+  <video id="v" autoplay playsinline muted></video>
+  <canvas id="c" width="640" height="480"></canvas>
+  <div class="hint">Type ID + Press Enter. Camera will capture automatically.</div>
+</div>
+<script>
+const emp=document.getElementById('emp'),msg=document.getElementById('msg'),v=document.getElementById('v'),c=document.getElementById('c');
+let stream=null;
+
+async function startCam(){
+  if(stream) return;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    v.srcObject=stream; v.style.display='block';
+    await v.play();
+  }catch(e){msg.textContent='Camera Error: '+e.message; msg.style.color='#f87171';}
+}
+
+function stopCam(){
+  if(stream){stream.getTracks().forEach(t=>t.stop()); stream=null;}
+  v.style.display='none';
+}
+
+function capture(){
+  c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',0.7);
+}
+
+async function mark(){
+  const id=emp.value.trim().toUpperCase();
+  if(!id){msg.textContent='Enter Emp ID'; msg.style.color='#fbbf24'; return;}
+  
+  emp.disabled=true; msg.textContent='Marking...'; msg.style.color='#94a3b8';
+  await startCam();
+  await new Promise(r=>setTimeout(r,700)); // wait for cam to focus
+  const photo=capture();
+  stopCam();
+
+  try{
+    const r=await fetch('/api/attendance/auto',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({empId:id,photo})});
+    const d=await r.json();
+    msg.textContent=d.msg; msg.style.color=d.ok?'#4ade80':'#f87171';
+  }catch{
+    msg.textContent='Server Error'; msg.style.color='#f87171';
+  }
+  
+  emp.value=''; emp.disabled=false; emp.focus(); // reset for next scan
+}
+
+// Auto Mark when Enter is pressed
+emp.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){
+    e.preventDefault();
+    mark();
+  }
+});
+
+emp.focus(); // cursor in box on load
+</script></body></html>

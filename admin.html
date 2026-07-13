@@ -1,0 +1,82 @@
+<!DOCTYPE html><html><head><title>Admin Panel</title><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{font-family:Arial;background:#f3f4f6;margin:0;padding:16px}
+.card{background:#fff;padding:16px;border-radius:12px;max-width:800px;margin:12px auto;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+h2{margin:0 0 12px}
+input,button{padding:10px;margin:4px 0;border:1px solid #ccc;border-radius:8px;font-size:14px}
+button{background:#2563eb;color:#fff;border:none;cursor:pointer;font-weight:700}
+button:hover{background:#1d4ed8}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+th,td{border:1px solid #ddd;padding:8px;font-size:13px}
+th{background:#f3f4f6}
+.topbar{display:flex;justify-content:space-between;align-items:center}
+a{color:#2563eb;text-decoration:none}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+</style></head><body>
+<div class="card">
+  <div class="topbar">
+    <h2>Admin Panel</h2>
+    <a href="/api/logout">Logout</a>
+  </div>
+
+  <h3>1. Upload Employees Excel</h3>
+  <p>Excel columns: <b>EmpID, Name, Dept</b></p>
+  <input type="file" id="file" accept=".xlsx,.xls">
+  <button onclick="upload()">Upload</button>
+  <div id="upMsg"></div>
+
+  <h3>Employees List</h3>
+  <table id="empTbl"><thead><tr><th>EmpID</th><th>Name</th><th>Dept</th></tr></thead><tbody></tbody></table>
+
+  <h3>2. Export Attendance Report</h3>
+  <div class="row">
+    <label>Single Date:</label>
+    <input type="date" id="d1">
+    <button onclick="exportSingle()">Export Excel</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <label>From:</label><input type="date" id="f">
+    <label>To:</label><input type="date" id="t">
+    <button onclick="exportRange()">Export Excel</button>
+  </div>
+</div>
+<script>
+async function loadEmps(){
+  const r=await fetch('/api/employees');
+  if(r.status===401){location='/';return;}
+  const d=await r.json();
+  empTbl.querySelector('tbody').innerHTML=d.map(e=>`<tr><td>${e.empId}</td><td>${e.name}</td><td>${e.designation}</td></tr>`).join('');
+}
+loadEmps();
+
+async function upload(){
+  const f=file.files[0]; if(!f) return alert('Select file');
+  const fd=new FormData(); fd.append('file',f);
+  const r=await fetch('/api/employees/upload',{method:'POST',body:fd});
+  const d=await r.json();
+  upMsg.textContent=d.ok?`Uploaded ${d.count} rows`:`Error: ${d.msg}`;
+  loadEmps();
+}
+
+function toDDMMYYYY(val){ // 2026-07-07 -> 07-07-2026
+  const [y,m,d]=val.split('-'); return `${d}-${m}-${y}`;
+}
+
+function exportSingle(){
+  const val=d1.value; if(!val) return alert('Pick date');
+  const date=toDDMMYYYY(val);
+  window.location='/api/export?date='+date;
+}
+
+function exportRange(){
+  const from=f.value, to=t.value; 
+  if(!from||!to) return alert('Pick From/To date');
+  const fromDD=toDDMMYYYY(from); const toDD=toDDMMYYYY(to);
+  window.location=`/api/export-range?from=${fromDD}&to=${toDD}`;
+}
+
+// Set today as default
+d1.value=new Date().toISOString().slice(0,10);
+f.value=new Date().toISOString().slice(0,10);
+t.value=new Date().toISOString().slice(0,10);
+</script></body></html>

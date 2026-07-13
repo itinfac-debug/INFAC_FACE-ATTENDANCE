@@ -1,0 +1,60 @@
+<!DOCTYPE html><html><head><title>INFAC Attendance</title><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{font-family:Segoe UI,Arial;background:linear-gradient(135deg,#eef2f7 0%,#dfe6ef 100%);display:flex;align-items:center;justify-content:center;height:100vh;margin:0}
+.card{background:#fff;padding:28px 28px 32px;border-radius:16px;width:100%;max-width:380px;box-shadow:0 10px 30px rgba(0,0,0,.08);text-align:center;overflow:hidden} /* overflow:hidden stops logo going out */
+.logo-wrap{background:#f8fafc;padding:18px 12px;margin:-28px -28px 18px;border-radius:16px 16px 0 0} /* Grey bg area like screenshot */
+.logo-wrap img{max-width:120px;width:auto;height:auto;display:block;margin:0 auto} /* Fits inside */
+.sub{color:#6b7280;font-size:13px;margin-bottom:22px}
+label{display:block;text-align:left;font-size:12px;font-weight:700;color:#374151;margin:12px 0 6px}
+.input-wrap{position:relative}
+.input-wrap svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:#9ca3af}
+input{width:100%;padding:12px 12px 12px 40px;border:1px solid #d1d5db;border-radius:10px;font-size:14px;box-sizing:border-box;background:#fff}
+input:focus{outline:none;border-color:#e10600;box-shadow:0 0 0 3px rgba(225,6,0,.1)}
+.btn{width:100%;padding:12px;margin-top:18px;background:linear-gradient(135deg,#e10600,#ff4d4d);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(225,6,0,.3)}
+.btn:hover{filter:brightness(1.05)}
+.forgot{display:block;text-align:right;font-size:12px;color:#2563eb;text-decoration:none;margin-top:8px;font-weight:600}
+#msg{text-align:center;margin-top:10px;color:#dc2626;font-size:13px;font-weight:700;min-height:18px}
+</style></head><body>
+<div class="card">
+  <div class="logo-wrap">
+    <img src="/logo.jpg" alt="INFAC">
+  </div>
+  <div class="sub">Sign in to continue to your dashboard.</div>
+  
+  <label>User Name</label>
+  <div class="input-wrap">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+    <input id="u" placeholder="Enter username" autocomplete="username">
+  </div>
+
+  <label>Password</label>
+  <div class="input-wrap">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+    <input id="p" type="password" placeholder="Enter password" autocomplete="current-password">
+  </div>
+  <a href="#" class="forgot">Forgot Password?</a>
+
+  <button id="btn" class="btn" type="button" onclick="login()">Sign In</button>
+  <div id="msg"></div>
+</div>
+<script>
+async function login(){
+  const u=document.getElementById('u').value.trim();
+  const p=document.getElementById('p').value.trim();
+  const btn=document.getElementById('btn');
+  const msg=document.getElementById('msg');
+  if(!u||!p){msg.textContent='Enter Username + Password'; return;}
+  btn.disabled=true; msg.textContent='Signing in...'; msg.style.color='#6b7280';
+  try{
+    const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({u,p})});
+    const d=await r.json();
+    if(d.ok) location.href='/admin.html';
+    else{ msg.textContent='Invalid Login'; msg.style.color='#dc2626'; btn.disabled=false; }
+  }catch(err){
+    msg.textContent='Server Error'; btn.disabled=false;
+  }
+}
+document.getElementById('u').addEventListener('keydown',e=>{if(e.key==='Enter') login();});
+document.getElementById('p').addEventListener('keydown',e=>{if(e.key==='Enter') login();});
+document.getElementById('u').focus();
+</script></body></html>
